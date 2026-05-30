@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NextGen Search</title>
+
+<style>
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:Segoe UI,sans-serif;
+}
+
+body{
+min-height:100vh;
+display:flex;
+justify-content:center;
+align-items:center;
+background:linear-gradient(-45deg,#0f172a,#1e293b,#0f172a,#334155);
+background-size:400% 400%;
+animation:bg 10s ease infinite;
+}
+
+@keyframes bg{
+0%{background-position:0% 50%}
+50%{background-position:100% 50%}
+100%{background-position:0% 50%}
+}
+
+.container{
+width:700px;
+max-width:95%;
+}
+
+.search-wrapper{
+position:relative;
+}
+
+.search-box{
+display:flex;
+align-items:center;
+background:rgba(255,255,255,0.1);
+backdrop-filter:blur(15px);
+border-radius:25px;
+padding:10px;
+box-shadow:0 8px 30px rgba(0,0,0,.3);
+}
+
+input{
+flex:1;
+border:none;
+outline:none;
+background:transparent;
+color:white;
+font-size:18px;
+padding:12px;
+}
+
+button{
+border:none;
+background:none;
+font-size:22px;
+cursor:pointer;
+padding:8px;
+color:white;
+}
+
+.results{
+margin-top:10px;
+background:rgba(255,255,255,0.1);
+backdrop-filter:blur(20px);
+border-radius:15px;
+overflow:hidden;
+max-height:350px;
+overflow-y:auto;
+}
+
+.results div{
+padding:15px;
+cursor:pointer;
+color:white;
+transition:.3s;
+}
+
+.results div:hover,
+.active{
+background:rgba(255,255,255,.2);
+}
+
+.highlight{
+font-weight:bold;
+}
+
+.top-searches{
+margin-top:20px;
+color:white;
+}
+
+.tag{
+display:inline-block;
+padding:8px 14px;
+margin:5px;
+border-radius:20px;
+background:rgba(255,255,255,.15);
+cursor:pointer;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+
+<div class="search-wrapper">
+
+<div class="search-box">
+<input id="search" placeholder="Search anything...">
+<button id="voice">🎤</button>
+<button id="theme">🌙</button>
+<button id="go">🔍</button>
+</div>
+
+<div class="results" id="results"></div>
+
+</div>
+
+<div class="top-searches">
+<h3>🔥 Trending Searches</h3>
+<div class="tag">ChatGPT</div>
+<div class="tag">AI Tools</div>
+<div class="tag">React JS</div>
+<div class="tag">Python</div>
+<div class="tag">Machine Learning</div>
+</div>
+
+</div>
+
+<script>
+
+const searchData=[
+"Artificial Intelligence",
+"Machine Learning",
+"Deep Learning",
+"ChatGPT",
+"OpenAI",
+"Python",
+"Java",
+"JavaScript",
+"React JS",
+"Node JS",
+"Cyber Security",
+"Cloud Computing",
+"AWS",
+"Flutter",
+"Data Science",
+"MongoDB",
+"MySQL",
+"Web Development",
+"Blockchain",
+"Operating System",
+"Computer Networks",
+"Data Structures",
+"Algorithms"
+];
+
+const input=document.getElementById("search");
+const results=document.getElementById("results");
+
+let current=-1;
+
+function render(query){
+
+results.innerHTML="";
+
+if(!query) return;
+
+const matches=searchData.filter(item=>
+item.toLowerCase().includes(query.toLowerCase())
+);
+
+matches.forEach(text=>{
+
+const div=document.createElement("div");
+
+const regex=new RegExp(query,"gi");
+
+div.innerHTML=text.replace(regex,
+m=>`<span class="highlight">${m}</span>`);
+
+div.onclick=()=>{
+input.value=text;
+saveHistory(text);
+results.innerHTML="";
+};
+
+results.appendChild(div);
+});
+}
+
+input.addEventListener("input",()=>{
+current=-1;
+render(input.value);
+});
+
+input.addEventListener("keydown",e=>{
+
+let items=document.querySelectorAll(".results div");
+
+if(e.key==="ArrowDown"){
+current++;
+if(current>=items.length) current=0;
+update(items);
+}
+
+if(e.key==="ArrowUp"){
+current--;
+if(current<0) current=items.length-1;
+update(items);
+}
+
+if(e.key==="Enter"){
+if(current>=0 && items[current]){
+input.value=items[current].innerText;
+saveHistory(input.value);
+}
+searchNow();
+}
+});
+
+function update(items){
+items.forEach(i=>i.classList.remove("active"));
+if(items[current]) items[current].classList.add("active");
+}
+
+function saveHistory(text){
+
+let h=JSON.parse(localStorage.getItem("history"))||[];
+
+if(!h.includes(text)){
+h.unshift(text);
+}
+
+localStorage.setItem("history",JSON.stringify(h.slice(0,10)));
+}
+
+function searchNow(){
+
+let q=input.value.trim();
+
+if(q){
+window.open(
+"https://www.google.com/search?q="+encodeURIComponent(q),
+"_blank"
+);
+}
+}
+
+document.getElementById("go").onclick=searchNow;
+
+document.querySelectorAll(".tag").forEach(tag=>{
+tag.onclick=()=>{
+input.value=tag.innerText;
+searchNow();
+};
+});
+
+const SpeechRecognition=
+window.SpeechRecognition||
+window.webkitSpeechRecognition;
+
+if(SpeechRecognition){
+
+const recognition=new SpeechRecognition();
+
+document.getElementById("voice").onclick=()=>{
+recognition.start();
+};
+
+recognition.onresult=(e)=>{
+input.value=e.results[0][0].transcript;
+render(input.value);
+};
+}
+
+let dark=true;
+
+document.getElementById("theme").onclick=()=>{
+
+dark=!dark;
+
+if(dark){
+document.body.style.background=
+"linear-gradient(-45deg,#0f172a,#1e293b,#0f172a,#334155)";
+}
+else{
+document.body.style.background=
+"linear-gradient(-45deg,#f8fafc,#e2e8f0,#f8fafc,#cbd5e1)";
+}
+};
+
+</script>
+</body>
+</html>
